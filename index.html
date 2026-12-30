@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>RQ quiz offline</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="RQ quiz">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b534b">
+<style>@font-face{font-family:"Barlow";font-weight:400;src:url(barlow-400.woff2) format("woff2")}@font-face{font-family:"Barlow";font-weight:600;src:url(barlow-600.woff2) format("woff2")}@font-face{font-family:"Barlow";font-weight:700;src:url(barlow-700.woff2) format("woff2")}@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(barlow-condensed-600.woff2) format("woff2")}</style>
+<script>self.RQ_OFFLINE=true</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161412);--ink:light-dark(#1d1a17,#f2eeea);--mut:light-dark(#655e57,#aea69d);--line:light-dark(#dcd7d1,#38332e);--soft:light-dark(#f3f0ed,#221f1b);--panel:light-dark(#5b534b,#2b2722);--act:light-dark(#a80f74,#ef6cc0);--on:light-dark(#fff,#24081a);--good:light-dark(#17693f,#6fd3a0);--goodbg:light-dark(#e4f3ea,#14301f);--bad:light-dark(#b02a17,#ff9785);--badbg:light-dark(#fbe9e5,#3a1a14);--warn:#ffb937}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:700}h2{font-size:21px;line-height:1.2;font-weight:700}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.w{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.m{color:var(--mut);font-size:15px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:block}
+.st>*+*{margin-top:14px}.sec{padding-block:22px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--act);color:var(--on);font-weight:600;font-size:17px;width:100%}
+.btn.b2{background:var(--soft);color:var(--ink)}.btn.sm{width:auto;min-height:44px;font-size:15px;padding:0 14px}.btn:disabled{opacity:.5}
+.lnk{background:none;border:0;padding:10px 0;min-height:44px;color:var(--act);font-weight:600;text-align:left}
+.hero{background:var(--panel);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 20px}
+.hero p{color:#e2dbd3;font-size:15px}
+.ann{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.ann button{min-height:44px;border:1px solid #00000059;border-radius:4px;background:#2a2622;color:#a79e94;font:600 14px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:0 1px;box-shadow:inset 0 1px 0 #ffffff14}
+.ann .ok{color:#8ff0b8}.ann .weak{background:var(--warn);color:#241a05}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;color:#e2dbd3}.key b{font-weight:600}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;font-size:15px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0003}
+.gen{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.top{position:sticky;top:0;background:var(--bg);z-index:3;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:8px}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--act)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.q{font-size:21px;line-height:1.35;font-weight:600}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--mut)}.tag.wk{color:var(--bad)}
+.opt{display:flex;gap:12px;width:100%;text-align:left;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);line-height:1.4;min-height:50px;align-items:flex-start}
+.opt+.opt{margin-top:9px}.opt[aria-pressed=true]{border-color:var(--act);background:var(--soft)}
+.opt .d{flex:none;width:22px;height:22px;border:1.5px solid var(--mut);border-radius:50%;margin-top:1px;display:grid;place-items:center;font-size:14px;font-weight:700}.opt.mu .d{border-radius:6px}
+.opt.r{border-color:var(--good);background:var(--goodbg)}.opt.x{border-color:var(--bad);background:var(--badbg)}.opt:disabled{color:inherit;opacity:1;cursor:default}
+.opt small{display:block;font-size:14.5px;color:var(--mut);margin-top:4px}
+.num{display:flex;gap:8px;align-items:center}.num input{flex:1;width:100%;height:60px;font-size:28px;font-weight:600;border:1.5px solid var(--mut);border-radius:12px;background:var(--bg);padding:0 14px}.num span{font-size:19px;font-weight:600}.num button{width:52px;height:60px;border-radius:12px;border:1.5px solid var(--line);background:var(--soft);font-size:20px}
+.v{border-radius:12px;padding:14px;background:var(--goodbg)}.v.no{background:var(--badbg)}.v b{font-size:19px;color:var(--good)}.v.no b{color:var(--bad)}
+.src{border-top:1px solid var(--line);padding-top:14px}.src b{font-weight:600}.src q{display:block;font-style:italic;margin-top:6px;color:var(--mut)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);padding:12px;border-radius:10px;max-height:50vh;overflow:auto;margin:10px 0 0}
+.li{border-top:1px solid var(--line);padding:13px 0}.li:last-child{border-bottom:1px solid var(--line)}.li b{font-weight:600}
+.pip{display:inline-flex;gap:4px;vertical-align:middle}.pip i{width:18px;height:6px;border-radius:3px;background:var(--line)}.pip .f{background:var(--good)}
+.big{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sb{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:10px;align-items:center;padding:7px 0;font-size:15px}.sb .bar i{background:var(--good)}.sb .lo i{background:var(--bad)}.sb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav div{display:flex;max-width:680px;margin:0 auto}nav button{flex:1;min-height:58px;border:0;background:none;font-size:14px;font-weight:600;color:var(--mut);display:grid;place-items:center;align-content:center;gap:3px}nav [aria-current]{color:var(--act)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+textarea{width:100%;border:1.5px solid var(--mut);border-radius:12px;background:var(--bg);padding:12px;font-size:16px;resize:vertical;margin-top:6px}.st h2{margin-top:22px}.row>.btn{flex:1}.file{display:grid;place-items:center;position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;font-size:60px}.ann button:disabled{opacity:.45;cursor:default}
+.chk{display:flex;gap:12px;align-items:center;min-height:48px}.chk input{width:24px;height:24px;accent-color:var(--act);flex:none}
+@media(min-width:620px){.ann{grid-template-columns:repeat(9,minmax(0,1fr))}}
+</style>
+<main id="app"><div class="hero"><div class="w"><h1>RQ quiz offline</h1><p>Loading</p></div></div></main>
+<nav id="nav" aria-label="Sections"><div></div></nav>
+<script>
+{
+const OFF=!!self.RQ_OFFLINE,$=i=>document.getElementById(i),DAY=864e5,app=$('app');
+const h=(t,p,...k)=>{const e=document.createElement(t);for(const a in p||{}){const v=p[a];if(a==='on')e.onclick=v;else if(a==='c')e.className=v;else if(v===true)e.setAttribute(a,'');else if(v!==false&&v!=null)e.setAttribute(a,v)}for(const x of k.flat(9))if(x!=null&&x!==false)e.append(x);return e};
+const ICON={drill:'M4 12h4l3-8 4 16 3-8h2',weak:'M12 3l9 17H3zM12 10v4M12 17v.1',stats:'M5 20v-7M12 20V4M19 20v-11',off:'M12 3v11M7 10l5 5 5-5M5 20h14',man:'M5 4h11l3 3v13H5zM9 10h6M9 14h6'};
+const CODE={rq:'RQ',crest:'CTL REST',incap:'INCAP',fuelplan:'FUEL PLN',fuelfly:'FUEL FLT',fuelnnc:'FUEL NNC',minima:'MINIMA',edto:'EDTO',mel:'MEL',load:'LOAD',terrain:'TERRAIN',rvsm:'RVSM',gnss:'GPS',comms:'COMMS',cruise:'CRUISE',wx:'WXR',ash:'ASH',winter:'WINTER',lvo:'LVO',app:'APPR',ldg:'LDG',limits:'LIMITS',takeoff:'TAKEOFF',eng:'ENG FAIL',press:'PRESS',smoke:'SMOKE',gear:'GEAR',fctl:'FLT CTRL',upset:'UPSET',owl:'OVWT',medical:'MEDICAL',security:'SECURITY',sepm:'EMER EQ',report:'REPORT',s_air:'AIR SYS',s_ice:'ANTI ICE',s_auto:'AFDS',s_elec:'ELEC',s_eng:'ENG APU',s_fctl:'HI LIFT',s_fuel:'FUEL SYS',s_hyd:'HYD',s_fire:'FIRE O2',s_warn:'WARN',s_nav:'NAV DSP',tsm:'TRAINING'};
+const slug=(t,c)=>t+'--'+String(c).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
+const norm=s=>String(s).replace(/[•▶◆]/g,' ').replace(/[–—‑−]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim().toLowerCase();
+const shuf=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const ls={g(k,d){try{return JSON.parse(localStorage.getItem('rqq.'+k))??d}catch{return d}},s(k,v){try{localStorage.setItem('rqq.'+k,JSON.stringify(v))}catch{}}};
+
+let TOP=[],META={},Q=new Map,LOG={},WEAK={},FLAG={},db=null,sample=null,dbNote='',tab='drill',sess=null,sel=null,dl=null,cached=false,gen={on:false,msg:'',n:0},set=ls.g('set',{n:10,mode:'smart',auto:true});
+const SRC={},topic=id=>TOP.find(t=>t.id===id)||{name:id};
+const src=async t=>SRC[t]??=await fetch('src/'+t+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete SRC[t];throw e});
+
+/* ---- storage: every change is kept on the device first, then sent; unsent ones wait in OUT ---- */
+let OUT=ls.g('out',[]),loaded=false,busy=false;
+const keep=()=>{ls.s('log',LOG);ls.s('weak',WEAK);ls.s('flag',FLAG);ls.s('out',OUT)};
+const send=op=>{keep();if(OFF)return;OUT.push(op);ls.s('out',OUT);flush()};
+const today=(d=new Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function flush(){
+  if(busy||!db||!loaded)return;busy=true;
+  try{while(OUT.length){const o=OUT[0];
+      if(o.r){const f=db.doc('log/'+o.day),x=await f.get();x.exists?await f.update({items:{[o.id]:o.r}}):await f.set({items:{[o.id]:o.r}})}
+      else if(o.d)await db.doc(o.p).set(o.d);else await db.doc(o.p).delete();
+      OUT.shift();ls.s('out',OUT)}
+    dbNote=''}
+  catch(e){dbNote=OUT.length+' change'+(OUT.length>1?'s are':' is')+' saved on this device and will be sent when you are back online.';if(e?.code==='invalid_argument'){OUT.shift();ls.s('out',OUT)}}
+  busy=false;
+}
+const addLog=(id,r)=>{LOG[id]=r;send({id,r,day:today(new Date(r.at))})};
+const putWeak=w=>{WEAK[w.id]=w;send({p:'weak/'+w.id,d:JSON.parse(JSON.stringify(w))})};
+const addQ=q=>{Q.set(q.id,q);const g=ls.g('gen',[]);g.push(q);ls.s('gen',g.slice(-300));send({p:'questions/'+q.id,d:q})};
+async function loadDb(){
+  if(OFF)return;
+  db=await self.claude?.use?.('db').catch(()=>null)??null;
+  if(!db){dbNote='Progress is saved on this device only right now.';if(!sess)draw();return}
+  try{
+    const [l,w,q,f]=await Promise.all(['log','weak','questions','flags'].map(c=>db.collection(c).limit(1000).get()));
+    const sure=![l,w,q,f].some(x=>x.metadata.fromCache);
+    for(const d of l.docs)for(const [id,r] of Object.entries(d.data().items||{}))if(!LOG[id]||LOG[id].at<=r.at)LOG[id]=r;
+    if(sure)WEAK={};for(const d of w.docs)WEAK[d.id]={...d.data()};
+    for(const d of q.docs)Q.set(d.id,d.data());for(const d of f.docs)FLAG[d.id]=1;
+    for(const o of OUT)if(o.r)LOG[o.id]=o.r;else if(o.p.startsWith('weak/'))o.d?WEAK[o.d.id]=o.d:delete WEAK[o.p.slice(5)];else if(o.p.startsWith('flags/'))FLAG[o.p.slice(6)]=1;
+    keep();loaded=true;flush();
+    if(sure&&q.size>800)for(const o of q.docs.filter(d=>LOG[d.id]?.ok).map(d=>d.data()).sort((a,b)=>a.at-b.at).slice(0,200))send({p:'questions/'+o.id});
+  }catch(e){dbNote='Saved progress could not be loaded. Showing what this device remembers.'}
+  if(!sess)draw();
+}
+addEventListener('online',()=>loaded?flush():loadDb());
+
+/* ---- picking ---- */
+const open=()=>Object.values(WEAK).filter(w=>w.streak<3).sort((a,b)=>(b.wrong-b.streak)-(a.wrong-a.streak)||a.at-b.at);
+const due=()=>open().filter(w=>(w.due||0)<=Date.now());
+const figs=q=>q.k==='mcq'&&new Set(q.o.map(o=>norm(o).replace(/\d[\d,.]*/g,'#'))).size<q.o.length; /* options that differ only by a figure must be typed instead */
+const fresh=()=>[...Q.values()].filter(q=>!LOG[q.id]&&!FLAG[q.id]&&!figs(q));
+const wid=q=>q.w||slug(q.t,q.c);
+function pick(n,mode,tp,skip=[]){
+  let pool=shuf(fresh().filter(q=>!skip.includes(q.id)&&(!tp||q.t===tp)));const out=[],take=q=>{if(!q||out.includes(q)||out.length>=n)return;out.push(q)};
+  const ws=(mode==='weak'?open():due()).filter(w=>!tp||w.t===tp),cap=mode==='weak'?n:Math.ceil(n/2);
+  for(const w of ws){if(out.length>=cap)break;take(pool.find(q=>wid(q)===w.id&&!out.includes(q)))}
+  if(mode==='weak'){for(const w of ws)take(pool.find(q=>q.p===w.p&&!out.includes(q)));return out}
+  if(mode==='num')pool=pool.filter(q=>q.k==='num');
+  const cnt={};for(const id in LOG){const t=LOG[id].t;cnt[t]=(cnt[t]||0)+1}
+  const used={};out.forEach(q=>used[q.t]=1);
+  while(out.length<n){const c=pool.filter(q=>!out.includes(q)).sort((a,b)=>((used[a.t]||0)-(used[b.t]||0))||((cnt[a.t]||0)-(cnt[b.t]||0)))[0];if(!c)break;used[c.t]=(used[c.t]||0)+1;out.push(c)}
+  return shuf(out);
+}
+const old=(n,tp,skip)=>[...Q.values()].filter(q=>LOG[q.id]&&!FLAG[q.id]&&!skip.includes(q.id)&&(!tp||q.t===tp)).sort((a,b)=>LOG[a.id].at-LOG[b.id].at).slice(0,n);
+
+/* questions are written in the main quiz only */
+const write=()=>{},genText=()=>'';
+
+/* ---- session ---- */
+function start(mode=set.mode,tp=null){
+  const n=set.n,qs=pick(n,mode,tp);sess={ids:qs.map(q=>q.id),i:0,res:[],mode,tp,n,perm:{},wait:false};
+  const short=qs.length<n;
+  if(sample&&(set.auto||short))write(mode,tp,short?8:6);
+  if(short&&!sample)fill();else if(!qs.length)sess.wait=true;
+  sel=null;draw();scrollTo(0,0);
+}
+function fill(){
+  const need=sess.n-sess.ids.length;if(need>0){let a=pick(need,sess.mode,sess.tp,sess.ids);if(a.length<need&&!gen.on)a=a.concat(old(need-a.length,sess.tp,sess.ids.concat(a.map(q=>q.id))));sess.ids.push(...a.map(q=>q.id))}
+  sess.wait=false;if(!sess.ids.length)sess.done=true;
+}
+const opts=(q,i)=>{const p=sess.perm[i]??=shuf(q.o.map((_,j)=>j));return p.map(j=>q.k==='mcq'?{t:q.o[j],ok:j===0,why:q.why?.[j],j}:{t:q.o[j][0],ok:q.o[j][1],j})};
+const ansText=q=>q.k==='num'?(q.u==='FL'?'FL'+q.a:q.a.toLocaleString('en-US')+(q.u?' '+q.u:'')):q.k==='mcq'?q.o[0]:q.o.filter(o=>o[1]).map(o=>o[0]).join('; ');
+function answer(q){
+  let ok,given;
+  if(q.k==='num'){const v=parseFloat(String(sel??'').replace(/[,\s]/g,''));if(!isFinite(v)){$('num')?.focus();return}ok=Math.abs(v-q.a)<=(q.tol||0)+1e-9;given=v.toLocaleString('en-US')+' '+q.u}
+  else{const s=[].concat(sel??[]);if(!s.length)return;ok=q.k==='mcq'?s[0]===0:q.o.every((o,j)=>o[1]===s.includes(j));given=s.map(j=>q.k==='mcq'?q.o[j]:q.o[j][0]).join('; ')}
+  record(q,ok,given);
+}
+function apply(q,ok,given,at){
+  const id=wid(q),w=WEAK[id];
+  if(!ok)putWeak({id,c:q.c,t:q.t,p:q.p,wrong:(w?.wrong||0)+1,right:ansText(q),given,q:q.q,streak:0,due:at,at,from:w?.from||''});
+  else if(w){const n=w.streak+1;putWeak({...w,streak:n,due:at+[0,.5,3,30][Math.min(n,3)]*DAY,at})}
+}
+function record(q,ok,given){
+  const at=Date.now(),w=WEAK[wid(q)];sess.res[sess.i]={ok,given,sel,prev:w?{...w}:null};
+  addLog(q.id,{ok,at,t:q.t,given});apply(q,ok,given,at);
+  draw();setTimeout(()=>$('verdict')?.scrollIntoView({block:'nearest'}),30);
+}
+function next(){
+  sess.i++;sel=null;
+  if(sess.i>=sess.ids.length&&sess.ids.length<sess.n){if(gen.on)sess.wait=true;else fill()}
+  if(sess.i>=sess.ids.length&&!sess.wait){sess.done=true;if(sample&&set.auto&&sess.res.some(r=>!r.ok))write('weak',null,5)}
+  draw();scrollTo(0,0);
+}
+function flag(q){const r=sess.res[sess.i];FLAG[q.id]=1;send({p:'flags/'+q.id,d:{q:q.q,p:q.p,at:Date.now()}});
+  const id=wid(q);if(r&&!r.ok){if(r.prev)putWeak(r.prev);else{delete WEAK[id];send({p:'weak/'+id})}}next()}
+
+/* ---- moving packs and results between the main app and the offline app ---- */
+let xmsg='',xtext='',pn=100;
+const pending=()=>Object.fromEntries(Object.entries(LOG).filter(([id,l])=>!l.sync));
+function makePack(){
+  const qs=pick(pn,'smart',null);const seen={};for(const id in LOG)seen[id]=LOG[id].at;
+  return JSON.stringify({v:1,kind:'rq-pack',at:Date.now(),topics:TOP,meta:META,qs,weak:open(),seen});
+}
+const makeResults=()=>JSON.stringify({v:1,kind:'rq-results',at:Date.now(),log:pending(),flags:Object.keys(FLAG)});
+const parse=(t,kind)=>{let o;try{o=JSON.parse(String(t).replace(/^\uFEFF/,'').trim())}catch{throw'That is not complete. Copy it again and paste all of it.'}if(o?.kind!==kind||o.v!==1)throw kind==='rq-pack'?'That is not a question pack. Make one in the main quiz, under Offline.':'Those are not offline results. Copy them in the offline app, under Sync.';return o};
+function takeResults(t){
+  const o=parse(t,'rq-results');let n=0,d=0;
+  for(const id of o.flags||[])if(Q.has(id)&&!FLAG[id]){FLAG[id]=1;const q=Q.get(id);send({p:'flags/'+id,d:{q:q.q,p:q.p,at:Date.now()}})}
+  for(const [id,r] of Object.entries(o.log||{}).sort((a,b)=>a[1].at-b[1].at)){
+    const q=Q.get(id);if(!q||(LOG[id]&&LOG[id].at>=r.at)){d++;continue}
+    addLog(id,{ok:!!r.ok,at:+r.at,t:q.t,given:String(r.given||'')});if(!FLAG[id])apply(q,!!r.ok,String(r.given||''),+r.at);n++}
+  return n?n+' answer'+(n>1?'s':'')+' added.'+(d?' '+d+' were already here.':''):'Nothing new: these answers were already added.';
+}
+function takePack(t){
+  const o=parse(t,'rq-pack');if(!Array.isArray(o.qs)||!o.qs.length)throw'This pack has no questions in it.';
+  for(const id in LOG)if(o.seen?.[id]>=LOG[id].at)LOG[id].sync=1;
+  const keepIds=Object.keys(pending()),oldQ=keepIds.map(id=>Q.get(id)).filter(Boolean);
+  Q=new Map;for(const q of [...oldQ,...o.qs])Q.set(q.id,q);
+  for(const id in LOG)if(LOG[id].sync)LOG[id]={ok:LOG[id].ok,at:LOG[id].at,t:LOG[id].t,sync:1};
+  TOP=o.topics;META=o.meta;WEAK={};for(const w of o.weak||[])WEAK[w.id]=w;
+  for(const id of keepIds.sort((a,b)=>LOG[a].at-LOG[b].at)){const q=Q.get(id);if(q&&!FLAG[id])apply(q,LOG[id].ok,LOG[id].given||'',LOG[id].at)}
+  ls.s('pack',{topics:TOP,meta:META,at:o.at,qs:[...Q.values()]});if(ls.g('pack',{}).at!==o.at)throw'Your phone did not have room to store this pack. Make a smaller one.';
+  keep();return o.qs.length+' questions loaded and stored on this phone.';
+}
+async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);xmsg=ok;xtext=''}catch{xtext=txt;xmsg='Copying was blocked. Select all the text below and copy it.'}draw()}
+const paster=(id,label,btn,fn)=>[h('label',{for:id,style:'display:block;font-weight:600'},label),h('textarea',{id,rows:'3',autocomplete:'off',autocapitalize:'off',spellcheck:'false',placeholder:'Paste here'}),
+  h('div',{c:'row'},h('button',{c:'btn',on(){try{xmsg=fn($(id).value)}catch(e){xmsg=typeof e==='string'?e:'That could not be read.'}xtext='';draw()}},btn),
+  h('label',{c:'btn b2 file'},'Choose file',(()=>{const i=h('input',{type:'file',accept:'.json,.txt,application/json,text/plain','aria-label':label+' from a file'});i.onchange=async()=>{try{xmsg=fn(await i.files[0].text())}catch(e){xmsg=typeof e==='string'?e:'That file could not be read.'}xtext='';draw()};return i})()))];
+const note=()=>[xmsg&&h('p',{role:'status',c:'v',id:'xmsg'},xmsg),xtext&&(()=>{const t=h('textarea',{rows:'6',readonly:true,'aria-label':'Text to copy'});t.value=xtext;t.onfocus=()=>t.select();return t})()];
+function offline(){
+  const f=Math.min(pn,fresh().length);
+  return h('div',{c:'w st sec',style:'padding-top:calc(22px + env(safe-area-inset-top,0px))'},h('h1',{},'Offline'),
+    h('p',{c:'m'},'Load a pack into the offline app on your Home Screen before a flight, then bring your answers back here.'),note(),
+    h('h2',{},'Before the flight'),
+    h('div',{c:'seg',role:'group','aria-label':'Pack size'},[50,100,200].map(n=>h('button',{'aria-pressed':String(pn===n),on(){pn=n;draw()}},n+' questions'))),
+    f<pn&&h('p',{c:'m'},f+' unseen questions are ready, so the pack will hold '+f+'. Use Write more on the Drill screen to add to them.'),
+    h('button',{c:'btn',id:'cp',disabled:!f,on(){copy(makePack(),'Pack copied. Open the offline app, go to Sync, and paste it there.')}},'Copy pack'),
+    dl&&h('button',{c:'btn b2',disabled:!f,on:async()=>{try{await dl.save({filename:'rq-pack.json',data:makePack()});xmsg='Pack saved. In the offline app, go to Sync and choose the file.'}catch{xmsg='The file was not saved. Use Copy pack instead.'}draw()}},'Save pack as a file'),
+    h('h2',{style:'margin-top:28px'},'After the flight'),paster('res','Results from the offline app','Add results',takeResults));
+}
+function sync(){
+  const n=Object.keys(pending()).length,P=ls.g('pack',null),alone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  return h('div',{c:'w st sec',style:'padding-top:calc(22px + env(safe-area-inset-top,0px))'},h('h1',{},'Sync'),
+    !alone&&h('div',{c:'gen'},h('span',{},'Add this page to your Home Screen first (Share, then Add to Home Screen) and open it from there. Packs loaded in the browser do not carry over.')),
+    h('p',{c:'m'},cached?'The app itself is stored on this phone and opens without a connection.':'Storing the app on this phone. Stay online until this line changes.'),note(),
+    h('h2',{},'Load a question pack'),h('p',{c:'m'},P?fresh().length+' unseen questions left. Pack made '+new Date(P.at).toLocaleDateString()+'.':'No pack loaded yet. In the main quiz, open Offline and copy a pack.'),
+    paster('pack','Question pack','Load pack',takePack),
+    h('h2',{style:'margin-top:28px'},'Send your answers back'),h('p',{c:'m'},n?n+' answer'+(n>1?'s':'')+' not yet confirmed by a new pack. They stay on this phone until then.':'No answers waiting.'),
+    h('button',{c:'btn',id:'cr',disabled:!n,on(){copy(makeResults(),'Results copied. In the main quiz, open Offline and paste them.')}},'Copy results'));
+}
+
+/* ---- screens ---- */
+const ref=q=>{const [m,n]=q.p.split('-'),M=META[m]||[m,''];const s=(q.s||'').trim();return M[0]+(s?' '+s:'')+', PDF page '+n+(M[1]?' (rev '+M[1]+')':'')};
+function drill(){
+  const st=t=>open().some(w=>w.t===t)?'weak':Object.values(LOG).some(l=>l.t===t&&l.ok)?'ok':'';
+  const seg=(k,o)=>h('div',{c:'seg',role:'group'},o.map(([v,l])=>h('button',{'aria-pressed':String(set[k]===v),on(){set[k]=v;ls.s('set',set);draw()}},l)));
+  const f=fresh().length;
+  if(OFF&&!Q.size)return h('div',{c:'hero',style:'min-height:60vh'},h('div',{c:'w st'},h('h1',{},'RQ quiz offline'),h('p',{},'No question pack loaded yet. Copy one from the main quiz while you are online.'),h('button',{c:'btn',style:'background:#c2188a;color:#fff',on(){tab='off';draw()}},'Load a pack')));
+  return [h('div',{c:'hero'},h('div',{c:'w'},h('h1',{},OFF?'RQ quiz offline':'RQ manual quiz'),h('button',{c:'btn',id:'start',style:'margin-top:14px;background:#c2188a;color:#fff',on(){start()}},'Start '+set.n+' questions'),
+    h('p',{style:'margin-top:16px'},'Or tap a light to drill that topic'),
+    h('div',{c:'ann'},TOP.map(t=>h('button',{c:st(t.id),disabled:OFF&&![...Q.values()].some(q=>q.t===t.id),'aria-label':t.name+({weak:', weak',ok:', answered correctly'}[st(t.id)]||', not tested'),on(){start('smart',t.id)}},CODE[t.id]||t.name))),
+    h('div',{c:'key'},h('span',{},h('b',{},'Amber'),' weak'),h('span',{},h('b',{},'Green'),' answered right'),h('span',{},h('b',{},'Grey'),' not yet')))),
+   h('div',{c:'w st sec'},
+    seg('mode',[['smart','Smart mix'],['weak','Weak only'],['num','Numbers']]),seg('n',[[5,'5'],[10,'10'],[20,'20']]),
+    h('p',{c:'m'},f+' unseen questions ready, '+open().length+' weak points open.'),
+    !OFF&&h('div',{c:'gen'},h('span',{id:'gen','aria-live':'polite'},genText()),sample&&h('button',{c:'btn b2 sm',id:'genb',disabled:gen.on,style:'background:var(--bg)',on(){write(set.mode,null,8)}},'Write more')),
+    dbNote&&h('p',{c:'m'},dbNote))];
+}
+function quiz(){
+  if(sess.wait)return h('div',{c:'w st sec'},h('h2',{},'Writing questions for you'),h('p',{c:'m',id:'gen','aria-live':'polite'},genText()),h('button',{c:'btn b2',on(){sess=null;draw()}},'Leave'));
+  if(sess.done)return result();
+  const q=Q.get(sess.ids[sess.i]),r=sess.res[sess.i],i=sess.i;
+  if(!q){next();return ''}
+  const w=WEAK[wid(q)],wk=r?r.prev:w,M=[];
+  if(q.k==='num'){
+    M.push(h('form',{id:'f',c:'st'},h('div',{c:'num'},h('button',{type:'button','aria-label':'Change sign',disabled:!!r,on(){const e=$('num');e.value=e.value.startsWith('-')?e.value.slice(1):'-'+e.value;sel=e.value}},'±'),q.u==='FL'&&h('span',{},'FL'),h('input',{id:'num',inputmode:'decimal',autocomplete:'off','aria-label':'Your answer'+(q.u?' in '+q.u:''),placeholder:'Type the number',value:r?String(r.sel):sel||'',readonly:!!r}),q.u&&q.u!=='FL'&&h('span',{},q.u))))
+  }else M.push(h('div',{},q.k==='multi'&&h('p',{c:'m',style:'margin-bottom:10px'},'Select all that apply'),opts(q,i).map(o=>{
+    const on=[].concat((r?r.sel:sel)??[]).includes(o.j);
+    return h('button',{c:'opt '+(q.k==='multi'?'mu ':'')+(r?(o.ok?'r':on?'x':''):''),'aria-pressed':String(on),disabled:!!r,on(){if(q.k==='mcq')sel=[o.j];else{const s=new Set(sel||[]);s.has(o.j)?s.delete(o.j):s.add(o.j);sel=[...s]}draw()}},
+      h('span',{c:'d','aria-hidden':'true'},r?(o.ok?'✓':on?'✕':''):on?'•':''),h('span',{},o.t,r&&o.why&&h('small',{},o.why)))})));
+  return [h('div',{c:'top'},h('div',{c:'w'},h('div',{c:'row'},h('button',{c:'lnk',on(){sess.done=true;draw()}},'End'),h('span',{c:'m'},(i+1)+' of '+Math.max(sess.n,sess.ids.length))),h('div',{c:'bar'},h('i',{style:'width:'+(i+(r?1:0))/Math.max(sess.n,sess.ids.length)*100+'%'})))),
+   h('div',{c:'w st',style:'padding-top:12px;padding-bottom:24px'},
+    h('div',{c:'row'},h('span',{c:'tag'},topic(q.t).name+(q.f?', '+q.f:'')),wk&&wk.streak<3&&h('span',{c:'tag wk'},'Weak point')),
+    h('p',{c:'q',id:'q'},q.q),M,
+    r?[h('div',{c:'v '+(r.ok?'':'no'),id:'verdict',role:'status'},h('b',{},r.ok?'Correct':'Not correct'),!r.ok&&h('p',{},'Answer: '+ansText(q)),h('p',{style:'margin-top:6px'},q.x)),
+       h('div',{c:'src'},h('b',{},ref(q)),h('q',{},q.qt),!OFF&&h('button',{c:'lnk',on:async e=>{const b=e.currentTarget;b.disabled=true;try{const d=await src(q.t);b.replaceWith(h('pre',{tabindex:'0'},d.find(x=>x.id===q.p)?.t||'Page text not found.'))}catch{b.disabled=false;b.textContent='Page text did not load. Try again'}}},'Show the manual page text')),
+       h('button',{c:'btn',id:'next',on:next},i+1<sess.n?'Next question':'See result'),
+       h('button',{c:'lnk',style:'color:var(--mut)',on(){flag(q)}},'Bad question: remove it and do not count it')]
+     :[h('button',{c:'btn',id:'ans',disabled:q.k!=='num'&&!(sel&&sel.length),on(){answer(q)}},'Check answer'),h('button',{c:'btn b2',on(){sel=q.k==='num'?'':[];record(q,false,'I don’t know')}},'I don’t know')])];
+}
+function result(){
+  const R=sess.res.map((r,i)=>r&&{r,q:Q.get(sess.ids[i])}).filter(x=>x&&!FLAG[x.q.id]),ok=R.filter(x=>x.r.ok).length;
+  return h('div',{c:'w st sec'},h('p',{c:'big'},ok+' / '+R.length),h('h2',{},R.length===ok&&ok?'All correct':ok<R.length?(R.length-ok)+' added to your weak points':'Drill ended'),
+    !OFF&&h('p',{c:'m',id:'gen','aria-live':'polite'},genText()),
+    R.filter(x=>!x.r.ok).map(x=>h('div',{c:'li'},h('b',{},x.q.q),h('p',{},'Answer: '+ansText(x.q)),h('p',{c:'m'},ref(x.q)))),
+    h('button',{c:'btn',on(){start(sess.mode,sess.tp)}},'Another '+sess.n),h('button',{c:'btn b2',on(){sess=null;tab='drill';draw();scrollTo(0,0)}},'Done'));
+}
+function weak(){
+  const o=open(),m=Object.values(WEAK).filter(w=>w.streak>=3);
+  return h('div',{c:'w st sec',style:'padding-top:calc(22px + env(safe-area-inset-top,0px))'},h('h1',{},'Weak points'),
+    h('p',{c:'m'},'A point stays here until you get it right three times in a row, each time with a different question.'),
+    o.length?h('button',{c:'btn',on(){start('weak')}},'Drill weak points'):h('p',{},'Nothing open. Points appear here when you miss a question.'),
+    h('div',{},o.map(w=>h('div',{c:'li'},h('div',{c:'row'},h('b',{},w.c),h('span',{c:'pip',role:'img','aria-label':w.streak+' of 3 correct'},[0,1,2].map(i=>h('i',{c:i<w.streak?'f':''})))),
+      h('p',{c:'m'},topic(w.t).name+'. '+(w.from?'From your past drills. ':'')+(w.wrong?'Missed '+w.wrong+(w.wrong>1?' times':' time')+' here.':'')),
+      w.given&&h('p',{c:'m'},'You said: '+w.given+'. Answer: '+w.right),
+      h('button',{c:'lnk',style:'padding:4px 0',on(){putWeak({...w,streak:3,due:Date.now()+30*DAY,at:Date.now()});draw()}},'Mark as learned')))),
+    m.length?h('p',{c:'m'},m.length+' learned so far.'):null);
+}
+function stats(){
+  const L=Object.values(LOG),ok=L.filter(l=>l.ok).length,wk=L.filter(l=>l.at>Date.now()-7*DAY),by={};
+  for(const l of L){const b=by[l.t]??=[0,0];b[1]++;if(l.ok)b[0]++}
+  const miss=Object.entries(LOG).filter(([id,l])=>!l.ok&&Q.has(id)).sort((a,b)=>b[1].at-a[1].at).slice(0,15);
+  return h('div',{c:'w st sec',style:'padding-top:calc(22px + env(safe-area-inset-top,0px))'},h('h1',{},'Progress'),
+    L.length?[OFF&&h('p',{c:'m'},'Answers given on this phone.'),h('div',{},h('p',{c:'big'},Math.round(ok/L.length*100)+'%'),h('p',{c:'m'},ok+' of '+L.length+' correct overall. Last 7 days: '+wk.filter(l=>l.ok).length+' of '+wk.length+'.')),
+      h('h2',{},'By topic, weakest first'),h('div',{},Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]||b[1][1]-a[1][1]).map(([t,[a,b]])=>h('div',{c:'sb'},h('span',{},topic(t).name),h('div',{c:'bar '+(a/b<.7?'lo':'')},h('i',{style:'width:'+a/b*100+'%'})),h('span',{},a+'/'+b)))),
+      miss.length&&h('h2',{},'Recent misses'),h('div',{},miss.map(([id])=>{const q=Q.get(id);return h('div',{c:'li'},h('b',{},q.q),h('p',{},'Answer: '+ansText(q)),h('p',{c:'m'},q.x),h('p',{c:'m'},ref(q)))}))]
+    :h('p',{},'Finish a drill and your results by topic show here.'));
+}
+const man=()=>[];
+function draw(){
+  const y=scrollY;app.replaceChildren(...[sess?quiz():{drill,weak,stats,man,off:OFF?sync:offline}[tab]()].flat(9).filter(Boolean));$('nav').hidden=!!(sess&&!sess.done);
+  $('nav').firstElementChild.replaceChildren(...[['drill','Drill'],['weak','Weak'],['off',OFF?'Sync':'Offline'],['stats','Progress'],...(OFF?[]:[['man','Manuals']])].map(([k,l])=>{const b=h('button',{'aria-current':tab===k&&!sess?'page':null,on(){tab=k;sess=null;xmsg=xtext='';draw();scrollTo(0,0)}});b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[k]+'"/></svg>';b.append(l);return b}));
+  const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();if(!sess.res[sess.i])answer(Q.get(sess.ids[sess.i]))};$('num').oninput=e=>sel=e.target.value}
+  scrollTo(0,y);
+}
+self.claude?.hot?.snapshot?.(()=>({sess,sel,tab,at:Date.now()}));
+async function boot(hot){
+  LOG=ls.g('log',{});WEAK=ls.g('weak',{});FLAG=ls.g('flag',{});
+  if(OFF){const p=ls.g('pack',null);if(p){TOP=p.topics;META=p.meta;for(const q of p.qs)Q.set(q.id,q)}
+    draw();navigator.storage?.persist?.();
+    navigator.serviceWorker?.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{cached=true;if(tab==='off'&&!sess&&!$('pack')?.value)draw()}).catch(()=>{});return}
+  try{const [b,t]=await Promise.all(['bank.json','topics.json'].map(f=>fetch(f).then(r=>r.json())));TOP=t.topics;META=t.meta;for(const q of b)Q.set(q.id,q)}
+  catch{app.replaceChildren(h('div',{c:'w st sec'},h('h1',{},'Could not load'),h('p',{},'The question bank did not load. Check your connection.'),h('button',{c:'btn',on(){boot(hot)}},'Try again')));return}
+  for(const q of ls.g('gen',[]))Q.set(q.id,q);
+  if(hot?.sess&&hot.sess.ids?.every(i=>Q.has(i))){sess=hot.sess;sess.wait=false;sel=hot.sel;tab=hot.tab||'drill'}
+  draw();loadDb();
+  self.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+  self.claude?.use?.('sample').then(s=>{sample=s;if(!sess&&tab==='drill')draw()}).catch(()=>{});
+}
+self.claude?.hot?.ready?self.claude.hot.ready(d=>boot(d||{})):boot(self.claude?.hot?.data||{});
+}
+</script></body></html>
