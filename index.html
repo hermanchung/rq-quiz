@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>RQ quiz offline</title>
+<title>RQ quiz</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.anthropic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="RQ quiz">
@@ -63,7 +65,7 @@ textarea{width:100%;border:1.5px solid var(--mut);border-radius:12px;background:
 .chk{display:flex;gap:12px;align-items:center;min-height:48px}.chk input{width:24px;height:24px;accent-color:var(--act);flex:none}
 @media(min-width:620px){.ann{grid-template-columns:repeat(9,minmax(0,1fr))}}
 </style>
-<main id="app"><div class="hero"><div class="w"><h1>RQ quiz offline</h1><p>Loading</p></div></div></main>
+<main id="app"><div class="hero"><div class="w"><h1>RQ quiz</h1><p>Loading</p></div></div></main>
 <nav id="nav" aria-label="Sections"><div></div></nav>
 <script>
 {
@@ -78,7 +80,8 @@ const ls={g(k,d){try{return JSON.parse(localStorage.getItem('rqq.'+k))??d}catch{
 
 let TOP=[],META={},Q=new Map,LOG={},WEAK={},FLAG={},db=null,sample=null,dbNote='',tab='drill',sess=null,sel=null,dl=null,cached=false,gen={on:false,msg:'',n:0},set=ls.g('set',{n:10,mode:'smart',auto:true});
 const SRC={},topic=id=>TOP.find(t=>t.id===id)||{name:id};
-const src=async t=>SRC[t]??=await fetch('src/'+t+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete SRC[t];throw e});
+let LIB=null; /* offline app: manual pages and writing rules, loaded by the user and kept on the phone */
+const src=async t=>OFF?(LIB?.src[t]||(()=>{throw{code:'src'}})()):SRC[t]??=await fetch('src/'+t+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete SRC[t];throw e});
 
 /* ---- storage: every change is kept on the device first, then sent; unsent ones wait in OUT ---- */
 let OUT=ls.g('out',[]),loaded=false,busy=false;
@@ -119,13 +122,14 @@ addEventListener('online',()=>loaded?flush():loadDb());
 /* ---- picking ---- */
 const open=()=>Object.values(WEAK).filter(w=>w.streak<3).sort((a,b)=>(b.wrong-b.streak)-(a.wrong-a.streak)||a.at-b.at);
 const due=()=>open().filter(w=>(w.due||0)<=Date.now());
+const auto=()=>OFF?!!set.autoNet:set.auto,can=()=>!!sample&&(!OFF||navigator.onLine),typing=()=>['res','pack','key'].some(i=>$(i)?.value);
 const figs=q=>q.k==='mcq'&&new Set(q.o.map(o=>norm(o).replace(/\d[\d,.]*/g,'#'))).size<q.o.length; /* options that differ only by a figure must be typed instead */
 const fresh=()=>[...Q.values()].filter(q=>!LOG[q.id]&&!FLAG[q.id]&&!figs(q));
 const wid=q=>q.w||slug(q.t,q.c);
-function pick(n,mode,tp,skip=[]){
+function pick(n,mode,tp,skip=[],deep=1){
   let pool=shuf(fresh().filter(q=>!skip.includes(q.id)&&(!tp||q.t===tp)));const out=[],take=q=>{if(!q||out.includes(q)||out.length>=n)return;out.push(q)};
-  const ws=(mode==='weak'?open():due()).filter(w=>!tp||w.t===tp),cap=mode==='weak'?n:Math.ceil(n/2);
-  for(const w of ws){if(out.length>=cap)break;take(pool.find(q=>wid(q)===w.id&&!out.includes(q)))}
+  const ws=(mode==='weak'||mode==='pack'?open():due()).filter(w=>!tp||w.t===tp),cap=mode==='weak'?n:Math.ceil(n/2);
+  for(let r=0;r<deep;r++)for(const w of ws){if(out.length>=cap)break;take(pool.find(q=>wid(q)===w.id&&!out.includes(q)))}
   if(mode==='weak'){for(const w of ws)take(pool.find(q=>q.p===w.p&&!out.includes(q)));return out}
   if(mode==='num')pool=pool.filter(q=>q.k==='num');
   const cnt={};for(const id in LOG){const t=LOG[id].t;cnt[t]=(cnt[t]||0)+1}
@@ -135,15 +139,109 @@ function pick(n,mode,tp,skip=[]){
 }
 const old=(n,tp,skip)=>[...Q.values()].filter(q=>LOG[q.id]&&!FLAG[q.id]&&!skip.includes(q.id)&&(!tp||q.t===tp)).sort((a,b)=>LOG[a.id].at-LOG[b.id].at).slice(0,n);
 
-/* questions are written in the main quiz only */
-const write=()=>{},genText=()=>'';
+/* ---- writing new questions ---- */
+const NUMRE=/\d[\d,.]*\s*(feet|ft|knots|kts?|seconds?|minutes?|min|hours?|psi|degrees?|°|kgs?|kilograms|percent|%|nm|m\b)/gi;
+const BAD=/747|A321|A330|A350|Airbus|freighter/i;
+const HOT=new Set;
+async function targets(mode,tp,n){
+  const pack=mode==='pack',un=pack?fresh():[],have=w=>un.filter(q=>wid(q)===w.id).length;
+  const out=[],ws=shuf((mode==='weak'||pack?open():due().length?due():open()).filter(w=>(!tp||w.t===tp)&&!HOT.has(w.id)&&(!pack||have(w)<3))).sort((a,b)=>pack?have(a)-have(b):0).slice(0,mode==='weak'?n:Math.ceil(n*(pack?.4:.6)));
+  for(const w of ws){const d=await src(w.t).catch(()=>null);if(!d)continue;const i=d.findIndex(x=>x.id===w.p);if(i>=0)out.push({t:w.t,w,ps:[d[i],d[i+1]].filter(x=>x&&(x.p-d[i].p)<=1&&x.m===d[i].m),style:'same point, new angle'})}
+  const cnt={};for(const q of Q.values())cnt[q.t]=(cnt[q.t]||0)+1;
+  const ts=tp?Array(n).fill(tp):shuf(TOP).sort((a,b)=>(cnt[a.id]||0)-(cnt[b.id]||0)).slice(0,14).map(t=>t.id);
+  const order=tp?ts:shuf(ts);
+  for(const t of order){if(out.length>=n)break;const d=await src(t).catch(()=>null);if(!d)continue;
+    const num=mode==='num'||out.length%2===0;
+    const c=d.map((x,i)=>({x,i,k:(x.t.match(NUMRE)||[]).length})).filter(o=>o.x.t.length>600&&!(BAD.test(o.x.t)&&!/777|Boeing/i.test(o.x.t))&&!HOT.has(o.x.id)&&!out.some(u=>u.ps[0].id===o.x.id));
+    let g=num?c.filter(o=>o.k>=2):c;if(!g.length)g=c;if(!g.length)continue;
+    const asked=p=>[...Q.values()].filter(q=>q.p===p).length;
+    const o=shuf(g).sort((a,b)=>asked(a.x.id)-asked(b.x.id))[0];
+    out.push({t,ps:[o.x,d[o.i+1]].filter(x=>x&&x.p-o.x.p<=1&&x.m===o.x.m),style:num?'number':'judgement'})}
+  return out.slice(0,n);
+}
+const RULES=null; /* end rules */
+const WRITE=ts=>`${OFF?LIB.rules:RULES}
+${ts.map((t,i)=>`
+=== TARGET ${i} | topic: ${topic(t.t).name} | style: ${t.style}
+${t.w?`Point missed: ${t.w.c}.${t.w.q?` Earlier question: "${t.w.q}" They answered: "${t.w.given}". Right answer: "${t.w.right}".`:''} Keep "c" as "${t.w.c}".\n`:''}Already asked, do not repeat: ${[...Q.values()].filter(q=>t.ps.some(p=>p.id===q.p)).slice(-12).map(q=>q.q).join(' | ')||'nothing'}
+${t.ps.map(p=>`--- page ${p.id} (${(META[p.m]||[p.m])[0]} ${p.s})\n${p.t.slice(0,6500)}`).join('\n')}`).join('\n')}`;
+const CHECK=its=>`You are checking exam questions for a 777 pilot against the manual text. For each item answer the question yourself using ONLY its text, then judge it.
+"ans": for a number question, the number; for a choice question, the array of all right option indexes.
+"ok": false if more than one answer can be defended, if the text does not settle it, if the question leaves out a condition or aircraft variant that changes the answer, if the wording gives the answer away, or if it is trivia with no use to a pilot. Otherwise true.
+Reply with only a JSON array: [{"i":0,"ans":0,"ok":true}]
+${its.map((q,i)=>`
+=== ITEM ${i}
+QUESTION (${q.k==='num'?'number, unit: '+q.u:q.k==='mcq'?'one right option':'all right options'}): ${q.q}
+${q.k==='num'?'':q._s.map((o,j)=>j+') '+o.o).join('\n')}
+TEXT:
+${q._t.slice(0,9000)}`).join('\n')}`;
+const words=s=>new Set(norm(s).split(/[^a-z0-9]+/).filter(x=>x.length>3)),same=(a,b)=>{const A=words(a),B=words(b);let n=0;for(const x of A)if(B.has(x))n++;return n/(A.size+B.size-n||1)};
+const bare=s=>norm(s).replace(/[^a-z0-9.°%±≥≤]+/g,' ').replace(/\.(?!\d)/g,'').replace(/\s+/g,' ').trim(); /* same words and figures, whatever the line breaks and bullets */
+function valid(r,ts){
+  const t=ts[r?.i];if(!t||r.skip)return null;const pg=t.ps.find(p=>p.id===r.p)||t.ps.find(p=>bare(p.t).includes(bare(r.qt||'§§§')));
+  const str=['q','x','c','qt'].every(k=>typeof r[k]==='string'&&r[k].trim());
+  if(!str||!pg||bare(r.qt).length<12||!bare(pg.t).includes(bare(r.qt)))return null;
+  const q={id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),t:t.t,k:r.k,q:r.q.trim(),x:r.x.trim(),c:t.w?t.w.c:r.c.trim().slice(0,60),p:pg.id,qt:r.qt.trim(),f:String(r.f||''),at:Date.now()};
+  if(t.w)q.w=t.w.id;
+  const j=pg.t.indexOf(r.qt.trim().slice(0,25));let sec=pg.s;for(const [o,n] of pg.h)if(o<=j)sec=n;q.s=sec;
+  if(r.k==='num'){q.a=+r.a;q.u=String(r.u||'').slice(0,14);q.tol=Math.abs(+r.tol)||0;if(!isFinite(q.a)||r.a==='')return null}
+  else if(r.k==='mcq'){if(!Array.isArray(r.o)||r.o.length!==4||r.o.some(o=>typeof o!=='string'))return null;const L=r.o.map(o=>o.length);if(new Set(r.o.map(norm)).size<4||L[0]>1.35*Math.max(...L.slice(1)))return null;if(r.o.filter(o=>/^\D{0,12}\d[\d,.]*\s*\D{0,10}$/.test(o)).length>=3)return null;q.o=r.o;if(figs(q))return null;q.why=[0,1,2,3].map(i=>String(r.why?.[i]||''))}
+  else if(r.k==='multi'){if(!Array.isArray(r.o)||r.o.length<4||r.o.length>6)return null;q.o=r.o.map(o=>[String(o[0]),!!o[1]]);const n=q.o.filter(o=>o[1]).length;if(n<1||n===q.o.length)return null}
+  else return null;
+  if([...Q.values()].some(o=>same(o.q,q.q)>.72))return null;
+  q._t=t.ps.map(p=>p.t).join('\n');q._s=q.o?shuf(q.o.map((o,i)=>({o:q.k==='mcq'?o:o[0],ok:q.k==='mcq'?i===0:o[1]}))):[];return q;
+}
+async function round(mode,tp,n,say){ /* one writing round: write, validate, check blind. Throws on a Claude or loading error */
+  const ts=await targets(mode,tp,n);if(!ts.length)throw{code:'none'};
+  const hot=ts.map(t=>t.w?t.w.id:t.ps[0].id);hot.forEach(x=>HOT.add(x));let made=0;
+  try{
+    say?.('Writing '+ts.length+' new questions');
+    const raw=await sample.json(WRITE(ts),{modelTier:'complex',cache:false,signal:ctl?.signal});
+    const its=(Array.isArray(raw)?raw:[]).map(r=>valid(r,ts)).filter(Boolean);
+    if(its.length){say?.('Checking them against the manual');
+      const chk=await sample.json(CHECK(its),{modelTier:'default',cache:false,signal:ctl?.signal});
+      for(const c of Array.isArray(chk)?chk:[]){const q=its[c?.i];if(!q||c.ok!==true||q._d)continue;q._d=1;
+        const good=q.k==='num'?Math.abs(+c.ans-q.a)<=Math.max(q.tol,1e-6):JSON.stringify([].concat(c.ans).map(Number).sort())===JSON.stringify(q._s.flatMap((o,i)=>o.ok?[i]:[]).sort());
+        if(good&&![...Q.values()].some(o=>same(o.q,q.q)>.72)){const {_t,_s,_d,...z}=q;if(OFF)z.loc=1;addQ(z);made++}}}
+    return{made,tried:ts.length}
+  }finally{hot.forEach(x=>HOT.delete(x))}
+}
+let ctl=null;
+const why=e=>{const c=e?.code;if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c))sample=null;
+  return c==='bad_key'?'Your API key was not accepted. Check it under Sync.':c==='no_credit'?'Your API account has no credit left. Add credit in the Claude Console.':c==='rate_limited'?(OFF?'The API limit was reached. Try again in a few minutes.':'Claude usage limit reached. Try again later.'):c==='src'?'The manual text could not be loaded. Check your connection.':c==='none'?'No more manual pages to write from right now.':c==='cancelled'?'Stopped.':!sample?'Claude is not allowed to write questions here, so only the saved bank is used.':'Writing stopped: connection problem. Try again.'};
+async function write(mode='smart',tp=null,n=6){
+  if(gen.on||!can())return 0;ctl=new AbortController;gen={on:true,msg:'Reading the manual pages',n:0};paintGen();let made=0;
+  try{const r=await round(mode,tp,n,m=>{gen.msg=m;paintGen()});made=r.made;
+    gen={on:false,n:made,msg:made?made+' new question'+(made>1?'s':'')+' added. '+(r.tried-made?(r.tried-made)+' did not pass the checks.':''):'None passed the checks this time. Try again.'};
+  }catch(e){gen={on:false,n:0,msg:why(e)}}
+  paintGen();if(sess&&sess.wait){fill();draw()}else if(!sess&&tab==='drill')draw();return made;
+}
+/* fill a pack: one tap by the user, then rounds until enough unseen questions exist, an error, Stop, or three empty rounds */
+async function fillPack(){
+  if(gen.on||!can())return;const want=pn,from=fresh().length,t0=Date.now();ctl=new AbortController;
+  gen={on:true,fill:true,want,from,msg:'Starting'};xmsg=xtext='';draw();
+  let end='',lock=null,dry=0;try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  const lane=async()=>{while(!end&&fresh().length<want){
+      try{const r=await round('pack',null,10);dry=r.made?0:dry+1;if(dry>=3)end='Three rounds in a row gave nothing usable, so writing stopped.'}
+      catch(e){if(e?.code==='invalid_json'&&++dry<3)continue;end=end||why(e);ctl.abort()}
+      const got=fresh().length-from,min=(Date.now()-t0)/6e4;gen.left=got>0?Math.max(1,Math.ceil((want-from-got)*min/got)):0;
+      paintGen();if(sess?.wait){fill();draw()}else if(!sess&&tab==='off'&&!typing())draw()}};
+  await Promise.all([lane(),lane()]);lock?.release?.().catch(()=>{});
+  const got=fresh().length-from,ok=fresh().length>=want;
+  gen={on:false,n:got,msg:got+' new questions written.'};
+  xmsg=ok?(OFF?want+' unseen questions are ready on this phone.':'Your '+want+' question pack is ready. Tap Copy pack.'):(end||'Stopped.')+' '+got+' new question'+(got===1?' was':'s were')+' saved. You can continue later.';
+  if(!sess&&!typing())draw();else paintGen();
+}
+const paintGen=()=>{const e=$('gen');if(e){e.textContent=genText()}const b=$('genb');if(b)b.disabled=gen.on;const f=$('fillbar');if(f)f.style.width=Math.min(100,fresh().length/gen.want*100)+'%'};
+const fillText=()=>fresh().length+' of '+gen.want+' ready.'+(gen.left?' About '+gen.left+' minute'+(gen.left>1?'s':'')+' left.':' The first ones take a few minutes.');
+const genText=()=>gen.fill?'Filling your pack: '+fillText():gen.msg?(gen.on?gen.msg+'. This can take a minute or two.':gen.msg):sample?'Claude can write new questions from the manual pages.':'New questions can be written once Claude is available here.';
 
 /* ---- session ---- */
 function start(mode=set.mode,tp=null){
   const n=set.n,qs=pick(n,mode,tp);sess={ids:qs.map(q=>q.id),i:0,res:[],mode,tp,n,perm:{},wait:false};
   const short=qs.length<n;
-  if(sample&&(set.auto||short))write(mode,tp,short?8:6);
-  if(short&&!sample)fill();else if(!qs.length)sess.wait=true;
+  if(can()&&(auto()||short&&!OFF))write(mode,tp,short?8:6);
+  if(short&&!gen.on)fill();else if(!qs.length)sess.wait=true;
   sel=null;draw();scrollTo(0,0);
 }
 function fill(){
@@ -171,7 +269,7 @@ function record(q,ok,given){
 function next(){
   sess.i++;sel=null;
   if(sess.i>=sess.ids.length&&sess.ids.length<sess.n){if(gen.on)sess.wait=true;else fill()}
-  if(sess.i>=sess.ids.length&&!sess.wait){sess.done=true;if(sample&&set.auto&&sess.res.some(r=>!r.ok))write('weak',null,5)}
+  if(sess.i>=sess.ids.length&&!sess.wait){sess.done=true;if(can()&&auto()&&sess.res.some(r=>!r.ok))write('weak',null,5)}
   draw();scrollTo(0,0);
 }
 function flag(q){const r=sess.res[sess.i];FLAG[q.id]=1;send({p:'flags/'+q.id,d:{q:q.q,p:q.p,at:Date.now()}});
@@ -181,28 +279,31 @@ function flag(q){const r=sess.res[sess.i];FLAG[q.id]=1;send({p:'flags/'+q.id,d:{
 let xmsg='',xtext='',pn=100;
 const pending=()=>Object.fromEntries(Object.entries(LOG).filter(([id,l])=>!l.sync));
 function makePack(){
-  const qs=pick(pn,'smart',null);const seen={};for(const id in LOG)seen[id]=LOG[id].at;
-  return JSON.stringify({v:1,kind:'rq-pack',at:Date.now(),topics:TOP,meta:META,qs,weak:open(),seen});
+  const qs=pick(pn,'pack',null,[],3);const seen={};for(const id in LOG)seen[id]=LOG[id].at;
+  return JSON.stringify({v:1,kind:'rq-pack',at:Date.now(),topics:TOP,meta:META,qs,weak:open(),seen,have:[...Q.keys()].filter(i=>i[0]==='g')});
 }
-const makeResults=()=>JSON.stringify({v:1,kind:'rq-results',at:Date.now(),log:pending(),flags:Object.keys(FLAG)});
-const parse=(t,kind)=>{let o;try{o=JSON.parse(String(t).replace(/^\uFEFF/,'').trim())}catch{throw'That is not complete. Copy it again and paste all of it.'}if(o?.kind!==kind||o.v!==1)throw kind==='rq-pack'?'That is not a question pack. Make one in the main quiz, under Offline.':'Those are not offline results. Copy them in the offline app, under Sync.';return o};
+const locals=()=>[...Q.values()].filter(q=>q.loc);
+const makeResults=()=>JSON.stringify({v:1,kind:'rq-results',at:Date.now(),log:pending(),flags:Object.keys(FLAG),qs:locals().map(({loc,...q})=>q)});
+const sane=q=>q&&/^g[a-z0-9]{6,30}$/.test(q.id)&&['q','x','c','t','p','qt'].every(k=>typeof q[k]==='string')&&TOP.some(t=>t.id===q.t)&&(q.k==='num'?isFinite(q.a):q.k==='mcq'?Array.isArray(q.o)&&q.o.length===4:q.k==='multi'&&Array.isArray(q.o)&&q.o.every(Array.isArray));
+const parse=(t,kind)=>{let o;try{o=JSON.parse(String(t).replace(/^\uFEFF/,'').trim())}catch{throw'That is not complete. Copy it again and paste all of it.'}if(o?.kind!==kind||o.v!==1)throw kind==='rq-library'?'That is not the manual library. Save it from the main quiz, under Offline.':kind==='rq-pack'?'That is not a question pack. Make one in the main quiz, under Offline.':'Those are not offline results. Copy them in the offline app, under Sync.';return o};
 function takeResults(t){
-  const o=parse(t,'rq-results');let n=0,d=0;
+  const o=parse(t,'rq-results');let n=0,d=0,w=0;
+  for(const q of o.qs||[])if(sane(q)&&!Q.has(q.id)){addQ(q);w++}
   for(const id of o.flags||[])if(Q.has(id)&&!FLAG[id]){FLAG[id]=1;const q=Q.get(id);send({p:'flags/'+id,d:{q:q.q,p:q.p,at:Date.now()}})}
   for(const [id,r] of Object.entries(o.log||{}).sort((a,b)=>a[1].at-b[1].at)){
     const q=Q.get(id);if(!q||(LOG[id]&&LOG[id].at>=r.at)){d++;continue}
     addLog(id,{ok:!!r.ok,at:+r.at,t:q.t,given:String(r.given||'')});if(!FLAG[id])apply(q,!!r.ok,String(r.given||''),+r.at);n++}
-  return n?n+' answer'+(n>1?'s':'')+' added.'+(d?' '+d+' were already here.':''):'Nothing new: these answers were already added.';
+  return (w?w+' new question'+(w>1?'s':'')+' added. ':'')+(n?n+' answer'+(n>1?'s':'')+' added.'+(d?' '+d+' were already here.':''):w?'':'Nothing new: this was already added.');
 }
 function takePack(t){
   const o=parse(t,'rq-pack');if(!Array.isArray(o.qs)||!o.qs.length)throw'This pack has no questions in it.';
   for(const id in LOG)if(o.seen?.[id]>=LOG[id].at)LOG[id].sync=1;
-  const keepIds=Object.keys(pending()),oldQ=keepIds.map(id=>Q.get(id)).filter(Boolean);
+  const keepIds=Object.keys(pending()),have=new Set(o.have||[]),oldQ=[...Q.values()].filter(q=>keepIds.includes(q.id)||q.loc&&!LOG[q.id]).map(q=>have.has(q.id)?(({loc,...z})=>z)(q):q);
   Q=new Map;for(const q of [...oldQ,...o.qs])Q.set(q.id,q);
   for(const id in LOG)if(LOG[id].sync)LOG[id]={ok:LOG[id].ok,at:LOG[id].at,t:LOG[id].t,sync:1};
   TOP=o.topics;META=o.meta;WEAK={};for(const w of o.weak||[])WEAK[w.id]=w;
   for(const id of keepIds.sort((a,b)=>LOG[a].at-LOG[b].at)){const q=Q.get(id);if(q&&!FLAG[id])apply(q,LOG[id].ok,LOG[id].given||'',LOG[id].at)}
-  ls.s('pack',{topics:TOP,meta:META,at:o.at,qs:[...Q.values()]});if(ls.g('pack',{}).at!==o.at)throw'Your phone did not have room to store this pack. Make a smaller one.';
+  ls.s('gen',[]);ls.s('pack',{topics:TOP,meta:META,at:o.at,qs:[...Q.values()]});if(ls.g('pack',{}).at!==o.at)throw'Your phone did not have room to store this pack. Make a smaller one.';
   keep();return o.qs.length+' questions loaded and stored on this phone.';
 }
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);xmsg=ok;xtext=''}catch{xtext=txt;xmsg='Copying was blocked. Select all the text below and copy it.'}draw()}
@@ -211,25 +312,80 @@ const paster=(id,label,btn,fn)=>[h('label',{for:id,style:'display:block;font-wei
   h('label',{c:'btn b2 file'},'Choose file',(()=>{const i=h('input',{type:'file',accept:'.json,.txt,application/json,text/plain','aria-label':label+' from a file'});i.onchange=async()=>{try{xmsg=fn(await i.files[0].text())}catch(e){xmsg=typeof e==='string'?e:'That file could not be read.'}xtext='';draw()};return i})()))];
 const note=()=>[xmsg&&h('p',{role:'status',c:'v',id:'xmsg'},xmsg),xtext&&(()=>{const t=h('textarea',{rows:'6',readonly:true,'aria-label':'Text to copy'});t.value=xtext;t.onfocus=()=>t.select();return t})()];
 function offline(){
-  const f=Math.min(pn,fresh().length);
+  const f0=fresh().length,f=Math.min(pn,f0);
   return h('div',{c:'w st sec',style:'padding-top:calc(22px + env(safe-area-inset-top,0px))'},h('h1',{},'Offline'),
     h('p',{c:'m'},'Load a pack into the offline app on your Home Screen before a flight, then bring your answers back here.'),note(),
     h('h2',{},'Before the flight'),
-    h('div',{c:'seg',role:'group','aria-label':'Pack size'},[50,100,200].map(n=>h('button',{'aria-pressed':String(pn===n),on(){pn=n;draw()}},n+' questions'))),
-    f<pn&&h('p',{c:'m'},f+' unseen questions are ready, so the pack will hold '+f+'. Use Write more on the Drill screen to add to them.'),
-    h('button',{c:'btn',id:'cp',disabled:!f,on(){copy(makePack(),'Pack copied. Open the offline app, go to Sync, and paste it there.')}},'Copy pack'),
+    h('div',{c:'seg',role:'group','aria-label':'Pack size'},[50,100,200].map(n=>h('button',{'aria-pressed':String(pn===n),disabled:!!gen.fill,on(){pn=n;draw()}},n+' questions'))),
+    gen.fill?h('div',{c:'v st',style:'background:var(--soft)'},h('h2',{style:'margin:0'},'Writing questions'),h('div',{c:'bar'},h('i',{id:'fillbar',style:'width:'+Math.min(100,f0/gen.want*100)+'%'})),h('p',{id:'gen','aria-live':'polite'},genText()),
+        h('p',{c:'m'},'Keep this page open and the screen on. Finished questions are saved as they come, so nothing is lost if it stops.'),h('button',{c:'btn b2',id:'stop',style:'background:var(--bg)',on(){ctl?.abort()}},'Stop'))
+      :f<pn&&[h('p',{c:'m'},f+' unseen questions are ready.'+(sample?' Claude can write the other '+(pn-f)+' now. This takes a while and uses your Claude plan. On a computer it can run while you do something else.':'')),
+        sample&&h('button',{c:'btn',id:'fill',disabled:gen.on,on:fillPack},gen.on?'Finishing another round first':'Write '+(pn-f)+' more to fill the pack')],
+    h('button',{c:'btn'+(f<pn&&(sample||gen.fill)?' b2':''),id:'cp',disabled:!f,on(){copy(makePack(),'Pack of '+Math.min(pn,fresh().length)+' copied. Open the offline app, go to Sync, and paste it there.')}},f<pn?'Copy the '+f+' ready now':'Copy pack'),
     dl&&h('button',{c:'btn b2',disabled:!f,on:async()=>{try{await dl.save({filename:'rq-pack.json',data:makePack()});xmsg='Pack saved. In the offline app, go to Sync and choose the file.'}catch{xmsg='The file was not saved. Use Copy pack instead.'}draw()}},'Save pack as a file'),
-    h('h2',{style:'margin-top:28px'},'After the flight'),paster('res','Results from the offline app','Add results',takeResults));
+    h('h2',{style:'margin-top:28px'},'After the flight'),paster('res','Results from the offline app','Add results',takeResults),
+    dl&&[h('h2',{style:'margin-top:28px'},'Write questions in the Home Screen app'),h('p',{c:'m'},'To write new questions there, it needs the manual pages. Save this file once, then load it in that app under Sync. Do it again when the manuals here are updated.'),
+      h('button',{c:'btn b2',id:'lib',on:async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Preparing the file';
+        try{const all={};for(const t of TOP)all[t.id]=await src(t.id);await dl.save({filename:'rq-library.json',data:JSON.stringify({v:1,kind:'rq-library',at:Date.now(),topics:TOP,meta:META,rules:RULES,src:all})});xmsg='Library saved. In the Home Screen app, go to Sync and choose this file.'}
+        catch(x){xmsg=x?.code?'The file was not saved. Try again.':'The manual pages could not be loaded. Check your connection.'}draw()}},'Save manual library')]);
+}
+/* --- offline app only: Claude through the user's own API key --- */
+const idb=(m,f)=>new Promise((ok,no)=>{const r=indexedDB.open('rqq',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>{ok(q.result);r.result.close()};t.onerror=t.onabort=()=>no(t.error)}});
+const API='https://api.anthropic.com/v1/',MODEL={opus:['claude-opus-5-6',4,20],sonnet:['claude-sonnet-5-6',2,10]};
+const head=k=>({'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'});
+const fail=async r=>{const b=await r.json().catch(()=>({})),m=b?.error?.message||'';throw{code:r.status===401||r.status===403?'bad_key':/credit|billing/i.test(m)?'no_credit':r.status===429||r.status===529?'rate_limited':'upstream_error',message:m}};
+async function apiJson(prompt,o={}){
+  const [model,pi,po]=MODEL[o.modelTier==='complex'?set.model||'opus':'sonnet'];let text='',stop='',ui=0,uo=0;
+  try{
+    const r=await fetch(API+'messages',{method:'POST',signal:o.signal,headers:head(ls.g('key','')),body:JSON.stringify({model,max_tokens:16000,stream:true,messages:[{role:'user',content:prompt}]})});
+    if(!r.ok)await fail(r);
+    const rd=r.body.getReader(),dec=new TextDecoder;let buf='';
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const L=buf.split('\n');buf=L.pop();
+      for(const l of L){if(!l.startsWith('data:'))continue;const e=JSON.parse(l.slice(5));
+        if(e.type==='message_start')ui=e.message.usage?.input_tokens||0;else if(e.type==='content_block_delta')text+=e.delta.text||'';else if(e.type==='message_delta'){stop=e.delta.stop_reason;uo=e.usage?.output_tokens||uo}
+        else if(e.type==='error')throw{code:e.error?.type==='overloaded_error'?'rate_limited':'upstream_error'}}}
+  }catch(e){throw o.signal?.aborted?{code:'cancelled'}:e?.code&&typeof e.code==='string'?e:{code:'upstream_error'}}
+  finally{const m=today().slice(0,7),s=ls.g('spend',{});ls.s('spend',{m,usd:(s.m===m?s.usd:0)+(ui*pi+uo*po)/1e6})}
+  const a=text.search(/[\[{]/),b=Math.max(text.lastIndexOf(']'),text.lastIndexOf('}'));
+  try{if(stop==='max_tokens')throw 0;return JSON.parse(text.slice(a,b+1))}catch{throw{code:'invalid_json'}}
+}
+const arm=()=>{sample=OFF&&LIB&&ls.g('key','')?Object.assign(()=>{},{json:apiJson}):OFF?null:sample};
+async function saveKey(){
+  const e=$('key'),k=e.value.trim();if(!k)return;const b=$('keyb');b.disabled=true;b.textContent='Checking';
+  try{const r=await fetch(API+'models?limit=1',{headers:head(k)});if(!r.ok)await fail(r);ls.s('key',k);xmsg='Key accepted and stored on this phone only.'}
+  catch(x){xmsg=x?.code==='bad_key'?'That key was not accepted. Copy it again from the Claude Console.':'The key could not be checked. Make sure you are online and try again.'}
+  arm();draw();
+}
+async function takeLib(t){
+  const o=parse(t,'rq-library');if(!o.src||typeof o.rules!=='string'||!Array.isArray(o.topics))throw'That library file is incomplete. Save it again.';
+  await idb('readwrite',s=>s.put(o,'lib'));LIB=o;META=o.meta;TOP=o.topics;arm();return 'Manual library stored on this phone.';
+}
+function online(){
+  const key=ls.g('key',''),sp=ls.g('spend',{}),n=fresh().length,ready=LIB&&key;
+  const file=()=>{const i=h('input',{type:'file',id:'libf',accept:'.json,application/json','aria-label':'Manual library file'});i.onchange=async()=>{try{xmsg=await takeLib(await i.files[0].text())}catch(e){xmsg=typeof e==='string'?e:'That file could not be stored.'}draw()};return i};
+  return [h('h2',{},'Write new questions here'),
+    ready?[!navigator.onLine?h('p',{c:'m'},'You are offline. Writing is available again when you have a connection.'):
+        gen.fill?h('div',{c:'v st',style:'background:var(--soft)'},h('div',{c:'bar'},h('i',{id:'fillbar',style:'width:'+Math.min(100,n/gen.want*100)+'%'})),h('p',{id:'gen','aria-live':'polite'},genText()),h('p',{c:'m'},'Keep the app open. Finished questions are saved as they come.'),h('button',{c:'btn b2',id:'stop',style:'background:var(--bg)',on(){ctl?.abort()}},'Stop'))
+        :[h('p',{c:'m'},n+' unseen questions are on this phone. Keep how many ready?'),h('div',{c:'seg',role:'group','aria-label':'Questions to keep ready'},[50,100,200].map(x=>h('button',{'aria-pressed':String(pn===x),on(){pn=x;draw()}},String(x)))),
+          h('button',{c:'btn',id:'fill',disabled:gen.on||n>=pn,on:fillPack},n>=pn?'You already have '+pn:'Write '+(pn-n)+' more')],
+      h('div',{c:'seg',role:'group','aria-label':'Writing model'},[['opus','Opus, best quality'],['sonnet','Sonnet, half the cost']].map(([v,l])=>h('button',{'aria-pressed':String((set.model||'opus')===v),on(){set.model=v;ls.s('set',set);draw()}},l))),
+      h('label',{c:'chk'},(()=>{const i=h('input',{type:'checkbox',id:'auton'});i.checked=!!set.autoNet;i.onchange=()=>{set.autoNet=i.checked;ls.s('set',set)};return i})(),h('span',{},'Also write during each drill when online')),
+      h('p',{c:'m'},'Estimated API cost this month on this phone: US$'+(sp.m===today().slice(0,7)?sp.usd:0).toFixed(2)+'. Billed to your API account, not your Claude plan.')]
+    :h('p',{c:'m'},'Set up both steps once. Writing then works whenever you are online.'),
+    h('div',{c:'li'},h('b',{},'1. Manual library'),h('p',{c:'m'},LIB?'Stored on this phone, saved '+new Date(LIB.at).toLocaleDateString()+'.':'In the main quiz, open Offline, tap Save manual library, then choose that file here.'),h('label',{c:'btn b2 sm file'},LIB?'Replace the file':'Choose file',file())),
+    h('div',{c:'li'},h('b',{},'2. Claude API key'),key?[h('p',{c:'m'},'Stored on this phone only, ending '+key.slice(-4)+'.'),h('button',{c:'lnk',on(){ls.s('key','');arm();xmsg='Key removed from this phone.';draw()}},'Remove key')]
+      :[h('p',{c:'m'},'Create one at platform.claude.com with a monthly spend limit. Never paste it into a chat.'),h('input',{id:'key',type:'password',autocomplete:'off',autocapitalize:'off',spellcheck:'false','aria-label':'Claude API key',placeholder:'sk-ant-',style:'width:100%;height:48px;border:1.5px solid var(--mut);border-radius:12px;background:var(--bg);padding:0 12px;margin:8px 0'}),h('button',{c:'btn b2 sm',id:'keyb',on:saveKey},'Save key')])];
 }
 function sync(){
-  const n=Object.keys(pending()).length,P=ls.g('pack',null),alone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  const n=Object.keys(pending()).length,lo=locals().length,P=ls.g('pack',null),alone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   return h('div',{c:'w st sec',style:'padding-top:calc(22px + env(safe-area-inset-top,0px))'},h('h1',{},'Sync'),
     !alone&&h('div',{c:'gen'},h('span',{},'Add this page to your Home Screen first (Share, then Add to Home Screen) and open it from there. Packs loaded in the browser do not carry over.')),
     h('p',{c:'m'},cached?'The app itself is stored on this phone and opens without a connection.':'Storing the app on this phone. Stay online until this line changes.'),note(),
-    h('h2',{},'Load a question pack'),h('p',{c:'m'},P?fresh().length+' unseen questions left. Pack made '+new Date(P.at).toLocaleDateString()+'.':'No pack loaded yet. In the main quiz, open Offline and copy a pack.'),
+    online(),
+    h('h2',{style:'margin-top:28px'},'Load a question pack'),h('p',{c:'m'},P?fresh().length+' unseen questions left. Pack made '+new Date(P.at).toLocaleDateString()+'.':'No pack loaded yet. In the main quiz, open Offline and copy a pack.'),
     paster('pack','Question pack','Load pack',takePack),
-    h('h2',{style:'margin-top:28px'},'Send your answers back'),h('p',{c:'m'},n?n+' answer'+(n>1?'s':'')+' not yet confirmed by a new pack. They stay on this phone until then.':'No answers waiting.'),
-    h('button',{c:'btn',id:'cr',disabled:!n,on(){copy(makeResults(),'Results copied. In the main quiz, open Offline and paste them.')}},'Copy results'));
+    h('h2',{style:'margin-top:28px'},'Send your answers back'),h('p',{c:'m'},n||lo?[n&&n+' answer'+(n>1?'s':''),lo&&lo+' question'+(lo>1?'s':'')+' written here'].filter(Boolean).join(' and ')+' not yet confirmed by a new pack. They stay on this phone until then.':'No answers waiting.'),
+    h('button',{c:'btn',id:'cr',disabled:!n&&!lo,on(){copy(makeResults(),'Results copied. In the main quiz, open Offline and paste them.')}},'Copy results'));
 }
 
 /* ---- screens ---- */
@@ -238,15 +394,15 @@ function drill(){
   const st=t=>open().some(w=>w.t===t)?'weak':Object.values(LOG).some(l=>l.t===t&&l.ok)?'ok':'';
   const seg=(k,o)=>h('div',{c:'seg',role:'group'},o.map(([v,l])=>h('button',{'aria-pressed':String(set[k]===v),on(){set[k]=v;ls.s('set',set);draw()}},l)));
   const f=fresh().length;
-  if(OFF&&!Q.size)return h('div',{c:'hero',style:'min-height:60vh'},h('div',{c:'w st'},h('h1',{},'RQ quiz offline'),h('p',{},'No question pack loaded yet. Copy one from the main quiz while you are online.'),h('button',{c:'btn',style:'background:#c2188a;color:#fff',on(){tab='off';draw()}},'Load a pack')));
-  return [h('div',{c:'hero'},h('div',{c:'w'},h('h1',{},OFF?'RQ quiz offline':'RQ manual quiz'),h('button',{c:'btn',id:'start',style:'margin-top:14px;background:#c2188a;color:#fff',on(){start()}},'Start '+set.n+' questions'),
+  if(OFF&&!Q.size&&!LIB)return h('div',{c:'hero',style:'min-height:60vh'},h('div',{c:'w st'},h('h1',{},'RQ quiz'),h('p',{},'No question pack loaded yet. Copy one from the main quiz while you are online.'),h('button',{c:'btn',style:'background:#c2188a;color:#fff',on(){tab='off';draw()}},'Load a pack')));
+  return [h('div',{c:'hero'},h('div',{c:'w'},h('h1',{},OFF?'RQ quiz':'RQ manual quiz'),h('button',{c:'btn',id:'start',style:'margin-top:14px;background:#c2188a;color:#fff',on(){start()}},'Start '+set.n+' questions'),
     h('p',{style:'margin-top:16px'},'Or tap a light to drill that topic'),
     h('div',{c:'ann'},TOP.map(t=>h('button',{c:st(t.id),disabled:OFF&&![...Q.values()].some(q=>q.t===t.id),'aria-label':t.name+({weak:', weak',ok:', answered correctly'}[st(t.id)]||', not tested'),on(){start('smart',t.id)}},CODE[t.id]||t.name))),
     h('div',{c:'key'},h('span',{},h('b',{},'Amber'),' weak'),h('span',{},h('b',{},'Green'),' answered right'),h('span',{},h('b',{},'Grey'),' not yet')))),
    h('div',{c:'w st sec'},
     seg('mode',[['smart','Smart mix'],['weak','Weak only'],['num','Numbers']]),seg('n',[[5,'5'],[10,'10'],[20,'20']]),
     h('p',{c:'m'},f+' unseen questions ready, '+open().length+' weak points open.'),
-    !OFF&&h('div',{c:'gen'},h('span',{id:'gen','aria-live':'polite'},genText()),sample&&h('button',{c:'btn b2 sm',id:'genb',disabled:gen.on,style:'background:var(--bg)',on(){write(set.mode,null,8)}},'Write more')),
+    (!OFF||can())&&h('div',{c:'gen'},h('span',{id:'gen','aria-live':'polite'},genText()),sample&&h('button',{c:'btn b2 sm',id:'genb',disabled:gen.on,style:'background:var(--bg)',on(){write(set.mode,null,8)}},'Write more')),
     dbNote&&h('p',{c:'m'},dbNote))];
 }
 function quiz(){
@@ -266,7 +422,7 @@ function quiz(){
     h('div',{c:'row'},h('span',{c:'tag'},topic(q.t).name+(q.f?', '+q.f:'')),wk&&wk.streak<3&&h('span',{c:'tag wk'},'Weak point')),
     h('p',{c:'q',id:'q'},q.q),M,
     r?[h('div',{c:'v '+(r.ok?'':'no'),id:'verdict',role:'status'},h('b',{},r.ok?'Correct':'Not correct'),!r.ok&&h('p',{},'Answer: '+ansText(q)),h('p',{style:'margin-top:6px'},q.x)),
-       h('div',{c:'src'},h('b',{},ref(q)),h('q',{},q.qt),!OFF&&h('button',{c:'lnk',on:async e=>{const b=e.currentTarget;b.disabled=true;try{const d=await src(q.t);b.replaceWith(h('pre',{tabindex:'0'},d.find(x=>x.id===q.p)?.t||'Page text not found.'))}catch{b.disabled=false;b.textContent='Page text did not load. Try again'}}},'Show the manual page text')),
+       h('div',{c:'src'},h('b',{},ref(q)),h('q',{},q.qt),(!OFF||LIB)&&h('button',{c:'lnk',on:async e=>{const b=e.currentTarget;b.disabled=true;try{const d=await src(q.t);b.replaceWith(h('pre',{tabindex:'0'},d.find(x=>x.id===q.p)?.t||'Page text not found.'))}catch{b.disabled=false;b.textContent='Page text did not load. Try again'}}},'Show the manual page text')),
        h('button',{c:'btn',id:'next',on:next},i+1<sess.n?'Next question':'See result'),
        h('button',{c:'lnk',style:'color:var(--mut)',on(){flag(q)}},'Bad question: remove it and do not count it')]
      :[h('button',{c:'btn',id:'ans',disabled:q.k!=='num'&&!(sel&&sel.length),on(){answer(q)}},'Check answer'),h('button',{c:'btn b2',on(){sel=q.k==='num'?'':[];record(q,false,'I don’t know')}},'I don’t know')])];
@@ -274,7 +430,7 @@ function quiz(){
 function result(){
   const R=sess.res.map((r,i)=>r&&{r,q:Q.get(sess.ids[i])}).filter(x=>x&&!FLAG[x.q.id]),ok=R.filter(x=>x.r.ok).length;
   return h('div',{c:'w st sec'},h('p',{c:'big'},ok+' / '+R.length),h('h2',{},R.length===ok&&ok?'All correct':ok<R.length?(R.length-ok)+' added to your weak points':'Drill ended'),
-    !OFF&&h('p',{c:'m',id:'gen','aria-live':'polite'},genText()),
+    (!OFF||can())&&h('p',{c:'m',id:'gen','aria-live':'polite'},genText()),
     R.filter(x=>!x.r.ok).map(x=>h('div',{c:'li'},h('b',{},x.q.q),h('p',{},'Answer: '+ansText(x.q)),h('p',{c:'m'},ref(x.q)))),
     h('button',{c:'btn',on(){start(sess.mode,sess.tp)}},'Another '+sess.n),h('button',{c:'btn b2',on(){sess=null;tab='drill';draw();scrollTo(0,0)}},'Done'));
 }
@@ -309,16 +465,18 @@ function draw(){
 self.claude?.hot?.snapshot?.(()=>({sess,sel,tab,at:Date.now()}));
 async function boot(hot){
   LOG=ls.g('log',{});WEAK=ls.g('weak',{});FLAG=ls.g('flag',{});
-  if(OFF){const p=ls.g('pack',null);if(p){TOP=p.topics;META=p.meta;for(const q of p.qs)Q.set(q.id,q)}
-    draw();navigator.storage?.persist?.();
+  if(OFF){const p=ls.g('pack',null);if(p){TOP=p.topics;META=p.meta;for(const q of p.qs)Q.set(q.id,q)}for(const q of ls.g('gen',[]))Q.set(q.id,q);
+    draw();idb('readonly',s=>s.get('lib')).then(l=>{if(l){LIB=l;if(!TOP.length){TOP=l.topics;META=l.meta}arm();if(!sess&&!typing())draw()}}).catch(()=>{});
+    for(const e of['online','offline'])addEventListener(e,()=>{if(!sess&&!typing())draw()});
+    let had=!!navigator.serviceWorker?.controller;navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(had&&!sess&&!gen.on&&!typing())location.reload();had=true});navigator.storage?.persist?.();
     navigator.serviceWorker?.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{cached=true;if(tab==='off'&&!sess&&!$('pack')?.value)draw()}).catch(()=>{});return}
   try{const [b,t]=await Promise.all(['bank.json','topics.json'].map(f=>fetch(f).then(r=>r.json())));TOP=t.topics;META=t.meta;for(const q of b)Q.set(q.id,q)}
   catch{app.replaceChildren(h('div',{c:'w st sec'},h('h1',{},'Could not load'),h('p',{},'The question bank did not load. Check your connection.'),h('button',{c:'btn',on(){boot(hot)}},'Try again')));return}
   for(const q of ls.g('gen',[]))Q.set(q.id,q);
   if(hot?.sess&&hot.sess.ids?.every(i=>Q.has(i))){sess=hot.sess;sess.wait=false;sel=hot.sel;tab=hot.tab||'drill'}
   draw();loadDb();
-  self.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
-  self.claude?.use?.('sample').then(s=>{sample=s;if(!sess&&tab==='drill')draw()}).catch(()=>{});
+  self.claude?.use?.('downloads').then(d=>{dl=d;if(!sess&&tab==='off'&&!typing())draw()}).catch(()=>{});
+  self.claude?.use?.('sample').then(s=>{sample=s;if(!sess&&(tab==='drill'||tab==='off'&&!$('res')?.value))draw()}).catch(()=>{});
 }
 self.claude?.hot?.ready?self.claude.hot.ready(d=>boot(d||{})):boot(self.claude?.hot?.data||{});
 }
